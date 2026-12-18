@@ -238,6 +238,37 @@ const edition = {
       ],
       "ai",
       null
+    ],
+    "magic-a": [
+      "a … e",
+      "Буква a читается /eɪ/. Конечная e молчит.",
+      [
+        "brave",
+        "cake",
+        "lake",
+        "bake",
+        "plate"
+      ],
+      "magic-a",
+      null
+    ],
+    "magic-o": [
+      "o … e",
+      "Буква o читается /əʊ/. Конечная e молчит.",
+      [
+        "rope"
+      ],
+      "magic-o",
+      null
+    ],
+    "oo-short": [
+      "oo · /ʊ/",
+      "Короткая стрелка означает короткий звук /ʊ/.",
+      [
+        "book"
+      ],
+      "oo-short",
+      null
     ]
   },
   "marks": {
@@ -369,6 +400,85 @@ const edition = {
         2,
         1,
         "lasty"
+      ]
+    ],
+    "brave": [
+      [
+        2,
+        1,
+        "magic-a"
+      ],
+      [
+        4,
+        1,
+        "magic-a"
+      ]
+    ],
+    "cake": [
+      [
+        1,
+        1,
+        "magic-a"
+      ],
+      [
+        3,
+        1,
+        "magic-a"
+      ]
+    ],
+    "lake": [
+      [
+        1,
+        1,
+        "magic-a"
+      ],
+      [
+        3,
+        1,
+        "magic-a"
+      ]
+    ],
+    "bake": [
+      [
+        1,
+        1,
+        "magic-a"
+      ],
+      [
+        3,
+        1,
+        "magic-a"
+      ]
+    ],
+    "plate": [
+      [
+        2,
+        1,
+        "magic-a"
+      ],
+      [
+        4,
+        1,
+        "magic-a"
+      ]
+    ],
+    "rope": [
+      [
+        1,
+        1,
+        "magic-o"
+      ],
+      [
+        3,
+        1,
+        "magic-o"
+      ]
+    ],
+    "book": [
+      [
+        1,
+        2,
+        "oo-short"
       ]
     ]
   },

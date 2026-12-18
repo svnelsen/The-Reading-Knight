@@ -110,3 +110,6 @@ progress{display:block;width:min(100%,28rem);margin-top:.8rem;accent-color:var(-
 body .word.sounding,body .word.sounding:not(:disabled):hover{color:#29154c;background:#ffdd64;box-shadow:0 0 0 2px #df9116;border-radius:.2em}
 body .word.sounding .mark{color:inherit;background:transparent}
 body:has(#mini:not([hidden])){padding-bottom:80px}
+
+body:not(.plain) .mark.magic-vowel{text-decoration:underline;text-decoration-thickness:.095em;text-underline-offset:.12em}
+body:not(.plain) .silent-letter{opacity:.42}

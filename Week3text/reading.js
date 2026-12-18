@@ -195,7 +195,13 @@ function renderWords(text, parent, hintAnchor) {
       control.append(spelling.slice(cursor, start));
       const mark = node("span", "mark", spelling.slice(start, start + length));
       mark.style.setProperty("--rule-color", "var(--" + rule + ")");
-      if (["ee", "ea", "oo-long", "oo-short"].includes(rule)) mark.dataset.arrow = rule;
+      mark.dataset.rule = rule;
+      if (rule === "oo-long" || rule === "oo-short") mark.dataset.arrow = rule;
+      if (["longi", "magic-a", "magic-o", "magic-i"].includes(rule)) mark.classList.add("magic-vowel");
+      if (rule === "kn" || rule === "wr") {
+        const silent = node("span","silent-letter",mark.textContent[0]);
+        mark.replaceChildren(silent,mark.textContent.slice(1));
+      }
       control.append(mark);
       cursor = start + length;
     }

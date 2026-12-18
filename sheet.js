@@ -2,6 +2,18 @@
 const main=document.querySelector('main'),dialog=document.querySelector('dialog'),find=id=>document.getElementById(id);
 const data={},items=[],key='meridian.readingKnight.sheet.v1';
 try{Object.assign(data,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+const hosted=window.name==='meridian-worksheet' && parent!==window;
+if(hosted){
+ find('back').hidden=true;
+ addEventListener('message',e=>{
+  if(e.source!==parent || !e.data || !('worksheet' in e.data))return;
+  if(e.data.worksheet){
+   for(const k of Object.keys(data))delete data[k];
+   Object.assign(data,e.data.worksheet);
+  }
+  render()
+ })
+}
 tasks.forEach(({keys,words},n)=>words.forEach(word=>{
  const el=[...main.querySelectorAll('b')].find(x=>x.textContent===word);
  const choices=Object.keys(keys),answer=choices.find(c=>keys[c].split(' ').includes(word));
@@ -41,11 +53,13 @@ function render(check=false){
   }
  }
  find('note').textContent=check?(right===26?'Всё верно!':right+' из 26. Исправь отмеченные слова.'):'Нажми на слово и выбери ответ. Чтобы исправить, нажми снова.';
+ if(document.body.classList.contains('blank'))return;
+ if(hosted)parent.postMessage({sheetAnswers:data},'*');
  try{localStorage.setItem(key,JSON.stringify(data))}catch{}
 }
 function countOverflow(n,a,rows){return tasks[n].words.filter(w=>data[w]===a).length>rows}
 find('verify').onclick=()=>render(true);
-find('back').onclick=()=>parent===window?location.assign('index.html'):parent.postMessage('map','*');
+find('back').onclick=()=>location.assign('index.html');
 find('print').onclick=()=>window.print();
 find('clean').onclick=()=>{document.body.classList.add('blank');const prior={...data};Object.keys(data).forEach(k=>delete data[k]);render();window.print();Object.assign(data,prior);render()};
 find('png').onclick=()=>{
@@ -68,4 +82,4 @@ find('png').onclick=()=>{
  }
  const link=document.createElement('a');link.download='Gentle-Cindy.png';link.href=c.toDataURL();link.click()
 };
-render()
+if(!hosted)render()

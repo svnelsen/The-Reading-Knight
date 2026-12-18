@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],root=$('#stage');
 const url=p=>window.offlineFiles?.[p]||p,art=k=>url('assets/'+k+'.webp');
 const img=(k,c='')=>'<img alt="" draggable="false" class="'+c+'" src="'+art(k)+'">';
@@ -26,7 +26,7 @@ function leave(){
 function volume(){
  const v=state.level/100;
  if(media)media.volume=v*(media.fx?.36:1);
- ambient.volume=v*(busy?.026:.13);
+ fadeMusic();
  // The approved gain stays at .9. The user controls the output bus.
  if(engine.master)engine.master.gain.value=v/.9
 }
@@ -39,10 +39,33 @@ function unlock(){
   ctx.createGain=()=>{const g=create(),connect=g.connect.bind(g);g.connect=node=>connect(node===ctx.destination?bus:node);return g};
  }
  volume();
+ startMusic();
+}
+let fadeFrame=0;
+function fadeMusic(){
+ cancelAnimationFrame(fadeFrame);
+ const target=state.music&&!document.hidden&&!$('iframe') ? state.level/100*(busy ? .009 : (state.mix||.07)) : 0;
+ const from=ambient.volume,begin=performance.now(),length=target<from?115:640;
+ function tick(now){
+  const u=Math.min(1,Math.max(0,(now-begin)/length));
+  ambient.volume=Math.max(0,Math.min(1,from+(target-from)*u));
+  if(u<1)fadeFrame=requestAnimationFrame(tick);
+  else if(!target)ambient.pause()
+ }
+ tick(begin)
+}
+function startMusic(){
  if(state.music&&!document.hidden&&!$('iframe')){
-  if(!ambient.src){ambient.src=url(Q.paths['music-background']);ambient.loop=true}
-  ambient.play().catch(()=>{})
- }else ambient.pause()
+  if(!ambient.src){
+   ambient.volume=0;
+   ambient.src=url(Q.paths['music-lute']);
+   ambient.loop=true;
+   // The recording ends in several seconds of near silence.
+   ambient.ontimeupdate=()=>{if(ambient.currentTime>=139.5)ambient.currentTime=.15}
+  }
+  if(ambient.paused)ambient.play().catch(()=>{});
+ }
+ fadeMusic()
 }
 function sound(k,fx=false){
  const path=Q.paths[k];if(!path)return Promise.resolve(false);
@@ -78,8 +101,8 @@ function burst(at=root,count=22){
 function rack(){return '<div class="rack">'+[0,2,1,3,4,5].map(i=>'<span class="'+(state.done.includes(i)?'won':'locked')+'" title="'+titles[i]+'">'+img('reward/'+prizes[i])+'</span>').join('')+'</div>'}
 function open(i){return i===4||i===0||state.done.includes(i-1)}
 function map(){
- leave();ambient.pause();root.className='home';
- root.innerHTML='<div class="board">'+img('scene/quest-map','cover')+names.map((n,i)=>'<button style="--i:'+i+'" class="pin p'+i+'" data-act="go:'+i+'" '+(open(i)?'':'disabled')+'><span>'+ (state.done.includes(i)?'✓ ':open(i)?'':'🔒 ')+n+'</span></button>').join('')+rack()+'</div>'+
+ leave();root.className='home';fadeMusic();
+ root.innerHTML='<div class="board">'+img('scene/quest-map','cover')+names.map((n,i)=>'<button data-number="'+(i+1)+'" style="--i:'+i+'" class="pin p'+i+'" data-act="go:'+i+'" '+(open(i)?'':'disabled')+'><span>'+ (state.done.includes(i)?'✓ ':open(i)?'':'🔒 ')+n+'</span></button>').join('')+rack()+'</div>'+
  '<nav>'+btn('▤ Лист','sheet')+btn(state.done.includes(5)&&state.mode==='ceremony'?'Посвящение':state.started?'Продолжить':'Начать приключение','continue','gold')+btn('Награды','collection')+btn('♫','settings','gear')+'</nav>'
 }
 function collect(){
@@ -142,25 +165,31 @@ function begin(){
  if(!state.seen.includes(state.at))state.seen.push(state.at);
  move(['watch','face','ghost','build','reader'][state.at])
 }
+// Points in the original 800 × 450 map. The sprite's feet follow the path.
+const roads=[
+ [[330,334],[372,327],[390,315]],
+ [[390,315],[410,303],[436,298],[463,285]],
+ [[463,285],[488,275],[514,266],[552,255]],
+ [[552,255],[593,245],[624,234],[650,223]],
+ [[650,223],[663,216],[650,206],[636,200],[621,191],[614,173],[622,150],[643,138]],
+ [[643,138],[630,130],[626,119],[637,111],[655,105],[668,96]]
+];
 function travel(i){
  if(i===4&&!state.done.includes(3))return reader(true);
- map();unlock();const pin=$('.p'+i),board=$('.board');
- if(pin.offsetWidth&&innerWidth>750&&innerWidth>innerHeight){
-  board.insertAdjacentHTML('beforeend',img('knight/walk','walker'));
-  const to=pin.getBoundingClientRect(),from=($('.p'+Math.max(0,i-1))).getBoundingClientRect(),b=board.getBoundingClientRect();
-  $('.walker').animate([{left:(i?from.x:from.x-100)-b.x+'px',top:from.y-b.y+'px'},{left:to.x-b.x+'px',top:to.y-b.y-35+'px'}],{duration:680,fill:'forwards'});
-  delay(680).then(ok=>{if(ok)locationStart(i)})
- }else{
-  const destination=pin.getBoundingClientRect();
-  const origin=$('.p'+Math.max(0,i-1)).getBoundingClientRect();
-  board.insertAdjacentHTML('beforeend',img('knight/walk','walker mobile-walker'));
-  $('.walker').animate([
-    {top:(i?origin.top:origin.top+36)+'px',left:(origin.right-36)+'px'},
-    {top:destination.top+'px',left:(destination.right-36)+'px'}
-  ],{duration:330,fill:'forwards'});
-  pin.animate([{scale:1},{scale:1.04,filter:'brightness(1.35)'},{scale:1}],330);
-  burst(pin,9);delay(330).then(ok=>{if(ok)locationStart(i)})
- }
+ map();unlock();
+ const board=$('.board'),finish=i===5;
+ board.insertAdjacentHTML('beforeend','<div class="journey">'+img('knight/walk','walker')+'</div>');
+ const walker=$('.journey img'),points=roads[i],duration=[660,900,930,980,1480,1000][i];
+ const frames=points.map(([x,y],j)=>{
+  
+   return {left:x/8+'%',top:y/4.5+'%',transform:'translate(-50%,-94%)', easing:'linear'}
+ });
+ const current=epoch;
+ if(i===4){const screen=document.querySelector(".journey");screen.classList.add('under-sign');screen.style.setProperty('--map-art','url('+art('scene/quest-map')+')')}
+ if(i>=4)walker.animate(i===4?[{scale:'1 1'},{scale:'1 1',offset:.27},{scale:'-1 1',offset:.28},{scale:'-1 1',offset:.64},{scale:'1 1',offset:.67},{scale:'1 1'}]:[{scale:'-1 1'},{scale:'-1 1',offset:.4},{scale:'1 1',offset:.41},{scale:'1 1'}],duration);
+ const trip=walker.animate(frames,{duration,fill:'forwards'});
+ walker.animate([{translate:'0 0'},{translate:'0 -6%'},{translate:'0 0'}],{iterations:Math.ceil(duration/180),duration:180});
+ trip.onfinish=()=>{if(current!==epoch)return;if(finish)move('ceremony');else locationStart(i)};
 }
 const R=Q.rounds,valley=[...R['R1.Y'],...R['R1.IGH'],...R['R1.I_E']],castle=[...R['R3.KN'].slice(0,-1),...R['R3.WR'],'knight'];
 const wordKey=w=>Q.words[w.toLowerCase()];
@@ -290,23 +319,33 @@ async function gate(i){
  drop.pause();
  const correct=+falling.soft===i,el=$('.fallWord'),door=all('.gate')[i];
  door.classList.add('selected');
- if(!await sound(wordKey(falling.word))||!await sound('phrases-'+(correct?'yes':'no')))return false;
+ const token=epoch;
+ if(!await sound(wordKey(falling.word)))return false;
+ if(!correct&&!await sound('phrases-no'))return false;
  if(!correct){door.classList.remove('selected');drop.currentTime=Math.min(drop.currentTime,8500);drop.play();return}
  const a=el.getBoundingClientRect(),b=door.getBoundingClientRect();
- el.animate([{translate:'0 0'},{translate:(b.x+b.width/2-a.x-a.width/2)+'px '+(b.y-a.y)+'px',scale:.05,opacity:0}],{duration:440,fill:'forwards'});burst(door);
- if(!await delay(445))return;
+ const flight=el.animate([{translate:'0 0'},{translate:(b.x+b.width/2-a.x-a.width/2)+'px '+(b.y+b.height/2-a.y-a.height/2)+'px',scale:.05,opacity:0}],{duration:340,fill:'forwards'});
+ await Promise.all([flight.finished.catch(()=>{}),sound('effects-magic-swoosh',true)]);
+ if(epoch!==token)return;
+ burst(door);
+ if(!await sound('phrases-yes')){flight.cancel();return false}
  state.queue.shift();save();
  if(state.queue.length)drawFall();else if(state.i<2)move('fall',index());else move('won')
 }
 function layers(n){return Q.tower.slice(0,n).map(s=>'<img alt="" data-step="'+s.step+'" src="'+art(s.id)+'" style="z-index:'+s.z+';left:'+s.x/2.48+'%;top:'+s.y/5+'%;width:'+s.width/2.48+'%;height:'+s.height/5+'%">').join('')}
+function towerMeter(){
+ const n=state.built,left=26-n;
+ const noun=left%100>=11&&left%100<=14?'слов':left%10===1?'слово':[2,3,4].includes(left%10)?'слова':'слов';
+ return '<div class="meter" aria-live="polite"><strong>🏰 Строим башню</strong><span>'+n+' / 26</span><small>'+ 'Осталось '+left+' '+noun+'</small><progress aria-label="Строительство" value="'+n+'" max="26"></progress></div>'
+}
 function build(){
- frame('tower-site','Прочитай слово самостоятельно','<div class="construction"><div class="word">'+R.R4[state.i]+'</div><div class="tower">'+layers(state.built)+'</div></div>',
- btn(state.checked?'Послушать ещё раз':'Проверь себя','check','gold wait')+(state.checked?btn('Следующее слово →','next','wait'):''),index()+' / 26')
+ frame('tower-site',towerMeter(),'<div class="construction"><div class="word">'+R.R4[state.i]+'</div><div class="tower">'+layers(state.built)+'</div></div>',
+ btn(state.checked?'Послушать ещё раз':'Проверь себя','check','gold wait')+(state.checked?btn('Следующее слово →','next','wait'):''),'')
 }
 async function check(){
  if(!await sound(wordKey(R.R4[state.i])))return false;
  if(state.checked)return;
- state.built=index();state.checked=true;save();
+ state.built=index();state.checked=true;save();$('.prompt').innerHTML=towerMeter();
  const tower=$('.tower');
  const holder=document.createElement('div');holder.innerHTML=layers(state.built);const part=holder.lastElementChild;tower.append(part);
  part.animate([{translate:state.built===25?'0 -65%':'0 80%',opacity:.1,scale:state.built===26?.1:1},{translate:'0 0',scale:1,opacity:1}],480);
@@ -318,16 +357,22 @@ async function check(){
  $('footer').insertAdjacentHTML('beforeend',btn(index()===26?'Получить плащ':'Следующее слово →','next','wait'))
 }
 function embed(file,title){
- leave();ambient.pause();root.className='embedded';
- root.innerHTML='<iframe title="'+title+'" allow="autoplay"></iframe>';
- const view=$('iframe');
- view.onload=()=>view.contentWindow.postMessage({level:state.level,page:state.page??0,earned:state.done.includes(4)},'*');
+ leave();root.className='embedded';
+ const worksheet=file==='sheet.html';
+ if(worksheet)root.classList.add('worksheet');
+ root.innerHTML=(worksheet?'<div class="sheet-nav">'+btn('⌂ Карта','map')+'</div>':'')+'<iframe name="'+(worksheet?'meridian-worksheet':'reader')+'" title="'+title+'" allow="autoplay"></iframe>';
+ fadeMusic();const view=$('iframe');
+
+ view.onload=()=>view.contentWindow.postMessage({worksheet:worksheet?state.worksheet:undefined,level:state.level,page:state.page??0,earned:state.done.includes(4)},'*');
  if(window.pages?.[file])view.srcdoc=window.pages[file];else view.src=file
 }
 let direct=false;
 function reader(free=false){direct=free;embed('Week3text/index.html','The Brave Knight and the Magic Cake')}
 addEventListener('message',e=>{
  if(!$('iframe')||e.source!==$('iframe').contentWindow)return;
+ if($('iframe').name==='meridian-worksheet' && e.data?.sheetAnswers){
+  state.worksheet=e.data.sheetAnswers;save();return
+ }
  if(typeof e.data?.readingPage==='number'){
   state.page=e.data.readingPage;save()
  }
@@ -347,7 +392,7 @@ root.addEventListener('click',e=>{
  const [action,x,y]=b.dataset.act.split(':');
  if(action==='map')return map();
  if(action==='settings'){
-  $('#level').value=state.level;$('#music').checked=state.music;$('#settings').showModal();return
+  $('#mix').value=state.mix||.07;$('#level').value=state.level;$('#music').checked=state.music;$('#settings').showModal();return
  }
  if(action==='begin'){unlock();return begin()}
  if(action==='repeat'&&busy&&replay&&root.querySelector('#subtitle')){
@@ -365,7 +410,7 @@ root.addEventListener('click',e=>{
   case 'collection':collect();break;
   case 'favorites':frame('ceremony','Выбери любимое испытание','<div class="panel favorites">'+places.slice(0,4).map((name,i)=>btn(name,'go:'+i)).join('')+'</div>');break;
   case 'repeat':if(replay)run(replay);break;
-  case 'advance':state.at===4?move('ceremony'):travel(state.at+1);break;
+  case 'advance':travel(state.at+1);break;
   case 'read':state.page=0;save();reader(true);break;
   case 'letter':run(()=>letter(+x));break;
   case 'pick':run(()=>chooseHunt(x));break;
@@ -382,16 +427,20 @@ root.addEventListener('click',e=>{
   }
  }
 });
-$('#level').oninput=e=>{state.level=+e.target.value;volume();save()};
+$('#mix').onchange=e=>{state.mix=+e.target.value;state.music=true;$('#music').checked=true;unlock();save()};
+$('#level').oninput=e=>{state.level=+e.target.value;volume();if(state.music)startMusic();save()};
 $('#music').onchange=e=>{state.music=e.target.checked;unlock();save()};
 $('#close').onclick=()=>$('#settings').close();
 $('#reset').onclick=()=>{if(confirm('Начать заново? Все награды и прогресс этого квеста будут сброшены.')){state=fresh();try{for(const k of ['reader.page','reader.coin','sheet.v1'])localStorage.removeItem('meridian.readingKnight.'+k)}catch{}save();$('#settings').close();map()}};
 window.addEventListener('pagehide',()=>{silence();ambient.pause()});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){ambient.pause();media?.pause();if(engine.job)engine.pause()}
- else{if(engine.paused)engine.resume();if(media)media.play().catch(()=>release?.(false));if(state.music&&!$('iframe'))ambient.play().catch(()=>{})}
+ else{if(engine.paused)engine.resume();if(media)media.play().catch(()=>release?.(false));startMusic()}
 });
 map();
+
+
+
 
 
 
