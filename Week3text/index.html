@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5fd">
+  <title>Week 3 — Reading Challenge</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="content.js" defer></script>
+  <script src="reading.js" defer></script>
+</head>
+<body>
+  <header class="masthead"><div class="shell mast-inner"><span lang="en"><strong>Meridian School</strong> · Reading Marathon</span><span class="coin coin-small" aria-label="Синий эмкойн">M</span></div></header>
+  <main class="shell">
+    <nav class="controls language-controls" aria-label="Язык рассказа">
+      <button id="language-en" type="button" aria-pressed="true">Английский</button>
+      <button id="language-ru" type="button" aria-pressed="false">Смотреть перевод</button>
+    </nav>
+    <header class="intro">
+      
+      <h1 id="story-title" lang="en">The Brave Knight and the Magic Cake</h1><button id="listen-title-only">Послушать название</button>
+      
+    </header>
+    <section id="reading-controls" class="reading-controls" aria-labelledby="read-title">
+      <h2 id="read-title">Читаю сам</h2>
+      <p>Читай сам. Нажми на слово, чтобы услышать его, или открой подсказку.</p>
+      <div class="controls">
+        <button id="rules" class="primary" aria-expanded="false" aria-controls="rule-panel">💡 Вспомнить правила</button>
+        <button id="colors" aria-pressed="true">Цветовые подсказки: ВЫКЛ</button>
+        <button id="lamps" aria-pressed="false">Лампочки</button>
+        <button id="report" aria-pressed="false">Отчётное чтение</button>
+      </div>
+      <section id="rule-panel" class="rule-panel" aria-label="Правила чтения" hidden></section>
+    </section>
+    <p id="report-note" hidden>Родителям: запишите на видео, как ребёнок читает рассказ самостоятельно.</p>
+    <nav class="controls pages"><button id="return">Карта</button><button id="prev">← Назад</button><strong id="page"></strong><button class="primary" id="next">Дальше →</button><button id="listen-scene">Послушать сцену</button></nav><article id="story" lang="en" aria-labelledby="story-title"></article>
+    <section id="listen-section" class="card listen" aria-labelledby="listen-title">
+      <h2 id="listen-title">🎧 Выразительное чтение</h2>
+      <p>Послушай, как звучит вся история. Обрати внимание на паузы, интонацию и голоса персонажей. Затем попробуй прочитать рассказ так же выразительно.</p>
+      <div class="controls">
+        <button class="primary" id="play">Послушать рассказ</button>
+        <button id="pause">Пауза</button>
+        <button id="resume">Продолжить</button>
+        <button id="restart">Начать сначала</button><button id="stop-story">Остановить</button>
+      </div>
+      <progress id="story-progress" value="0" max="1" aria-label="Прогресс озвучки"></progress><p id="listen-note" class="listen-note"></p>
+    </section>
+    <section class="card reward" aria-labelledby="reward-title">
+      <span class="coin" aria-hidden="true">M</span>
+      <div><h2 id="reward-title">Твой синий эмкойн!</h2>
+      <p>Дочитай рассказ и получи синий эмкойн.</p><div class="controls"><button id="complete-reading" class="primary" type="button">Я дочитал рассказ</button></div><button id="finish" hidden>Завершить историю</button><p id="reward-status" role="status"></p></div>
+    </section>
+  </main>
+  <div id="status" role="status" class="status" hidden></div>
+<div class="controls" id="mini" hidden><button id="mini-pause">Пауза</button><button id="mini-stop">Остановить</button></div></body>
+</html>
+
+
+
+
